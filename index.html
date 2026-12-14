@@ -121,6 +121,11 @@ footer .ic{font-size:1.1rem;vertical-align:-.1em}
 .pbtn:disabled{opacity:.6;cursor:default}
 body.has-bar footer{padding-bottom:6rem}
 
+/* music button */
+.music{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:55;width:3rem;height:3rem;border-radius:50%;border:0;display:grid;place-items:center;background:var(--btn);color:var(--btn-ink);font-size:1.5rem;line-height:1;cursor:pointer;box-shadow:0 6px 14px -4px var(--shadow)}
+.music.off{opacity:.65;text-decoration:line-through}
+body.has-bar .music{bottom:calc(7.5rem + env(safe-area-inset-bottom,0px))}
+
 /* gate: the sealed envelope */
 .gate{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;gap:1.8rem;padding:1rem;border:0;cursor:pointer;color:var(--ink);
   background:radial-gradient(120% 90% at 50% 15%,var(--bg-2),var(--bg));transition:opacity .7s,visibility 0s .7s}
@@ -372,6 +377,34 @@ body.has-bar footer{padding-bottom:6rem}
     g.focus();
   }
   function removeGate(){ var g = $('.gate'); if (g) g.remove(); document.body.classList.remove('locked'); }
+
+  /* ---------- background music ---------- */
+  // To change the song, replace the file music.mp3 (or edit the name below).
+  var MUSIC_SRC = 'music.mp3';
+  var MUSIC_VOLUME = 0.5;   // 0 is silent, 1 is full
+  var music = new Audio(MUSIC_SRC);
+  music.loop = true; music.preload = 'auto'; music.volume = MUSIC_VOLUME;
+  var musicOff = false;     // true once she pauses it herself
+  var mbtn = document.createElement('button');
+  mbtn.type = 'button'; mbtn.className = 'music off'; mbtn.textContent = '\u266B';
+  mbtn.setAttribute('aria-label', 'Play music');
+  document.body.appendChild(mbtn);
+  function playMusic(){ var p = music.play(); if (p && p.catch) p.catch(function(){}); }
+  function showMusic(){
+    mbtn.classList.toggle('off', music.paused);
+    mbtn.setAttribute('aria-label', music.paused ? 'Play music' : 'Pause music');
+  }
+  music.addEventListener('play', showMusic);
+  music.addEventListener('pause', showMusic);
+  music.addEventListener('error', function(){ mbtn.hidden = true; });
+  mbtn.addEventListener('click', function(){
+    if (music.paused){ musicOff = false; playMusic(); } else { musicOff = true; music.pause(); }
+  });
+  // Browsers usually block sound until the first tap or key press, so try again then.
+  function unlockMusic(e){ if (!musicOff && music.paused && e.target !== mbtn) playMusic(); }
+  document.addEventListener('click', unlockMusic, true);
+  document.addEventListener('keydown', unlockMusic, true);
+  playMusic();
 
   /* ---------- hearts ---------- */
   var ctx = fx.getContext('2d'), W = 0, H = 0, DPR = 1;
